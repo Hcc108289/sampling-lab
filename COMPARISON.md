@@ -1,0 +1,2 @@
+# Evidence and comparison
+A competent same-information numerical worksheet can show the very same points, Nyquist folding and matched cases. Check sample identity against independently computed cosine values and compare the single discriminating experiment with the simplest expert-designed one. Validate keyboard use, graph labels, prediction before feedback, new-context transfer and a separate no-hints retest. The check is technical. It is not a study comparing learning time, novice transfer or delayed retention. None of those human outcomes was run here.
