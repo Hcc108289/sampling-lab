@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-ooaf5puq4Tz9B5Erq9vrkePa267SuaHk5C+kxCQX4Uc='; style-src 'unsafe-inline'; form-action 'none'; base-uri 'none'">
+<title>只看这些点 | Sampling Lab</title><style>:root{color-scheme:light;--ink:#233435;--dim:#486466;--paper:#f4f8f3;--panel:#fcfffa;
+--line:#cedcd2;--teal:#126456;--gold:#a44b19;--axis:#5b7271;--purple:#514782;--focus:#995017}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);
+font:16px/1.58 system-ui,"Microsoft YaHei","PingFang SC",sans-serif}
+[hidden]{display:none!important}main{max-width:940px;margin:0 auto;padding:21px 23px 44px}
+header{border-top:4px solid var(--ink);padding:11px 0 4px}
+.eyebrow,.section-label{font-weight:800;letter-spacing:.08em;font-size:.78rem;color:var(--dim);margin:0}
+.eyebrow{font-family:ui-monospace,Consolas,monospace}.section-label{color:var(--teal);display:block;margin-bottom:.49rem}
+h1,h2,h3{line-height:1.16;letter-spacing:-.018em}
+h1{font-size:clamp(28px,5vw,53px);margin:.39rem 0 .57rem}
+h2{font-size:clamp(22px,3.6vw,32px);margin:.14rem 0 .65rem}h3{font-size:1.13rem;margin:.38rem 0 .5rem}
+p{margin:.44rem 0 .7rem}.lead{color:var(--dim);max-width:43rem}
+figure{margin:10px 0 0}figcaption,.small{font-size:.9rem;color:var(--dim);line-height:1.5}
+.plotbox{background:var(--panel);border:1px solid var(--line);padding:.3rem .47rem .08rem;border-radius:6px}
+.plot{display:block;width:100%;overflow:hidden}
+.plot text{font-family:system-ui,sans-serif;font-size:12px;fill:var(--ink)}
+.plot .axis-caption{font-weight:740;fill:var(--dim)}
+.plot-frame rect{fill:#f8fdf8;stroke:var(--line)}
+.plot .gridline{stroke:#d8e3da;stroke-width:1}
+.plot .centerline{stroke:var(--axis);stroke-width:1}
+.plot .current-sample{stroke:var(--purple);stroke-width:1.5;stroke-dasharray:3 3}
+.plot .source-curve,.plot .candidate-curve{fill:none;stroke-width:2.1;stroke-linejoin:round}
+.plot .source-curve{stroke:var(--teal)}
+.plot .candidate-curve{stroke:var(--gold);stroke-dasharray:6 4}
+.plot .sample{stroke-width:1.3;stroke:white}
+.plot .common{fill:var(--ink)}
+.plot .source-point{fill:var(--teal)}
+.plot .candidate-point{fill:var(--gold)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;margin:.32rem 0 .45rem;font-size:.88rem}
+.legend span{display:inline-flex;gap:.34rem;align-items:center}.legend .key{width:19px;height:0;border-top:2px solid var(--teal)}
+.legend .key.dash{border-top:2px dashed var(--gold)}
+.live{background:#edf4ec;border:1px solid var(--line);padding:8px 12px;border-radius:5px;margin:.64rem 0 .83rem}
+.slider-label{display:block;font-size:.92rem;font-weight:740}
+.slider-row{display:flex;flex-wrap:wrap;align-items:center;gap:3px 14px;margin:.2rem 0}
+input[type="range"]{accent-color:var(--teal);min-height:42px;width:max(180px,min(100%,400px));margin:0}
+#sample-position,#sample-value{font-variant-numeric:tabular-nums}
+#sample-position{font-weight:770;color:var(--teal)}
+#sample-value{margin:.05rem 0 .17rem}
+.divider{border-top:1px solid var(--line);margin:1.2rem 0 1.57rem;padding-top:1rem}
+button{font:inherit;font-weight:700;color:var(--teal);background:var(--panel);border:1px solid #92b3a5;
+border-radius:5px;padding:6px 13px;min-height:44px;cursor:pointer}
+button:hover{background:#eaf6ec}button.primary,button[aria-pressed="true"]{background:var(--teal);border-color:var(--teal);color:white}
+button:disabled{cursor:not-allowed;background:#e4eae4;color:#526456;border-color:#adb8ab}
+.button-row{display:flex;flex-wrap:wrap;gap:7px;margin:.66rem 0 .42rem}
+a{color:var(--teal);text-decoration:underline;text-underline-offset:.18em}
+a:hover{text-decoration-thickness:2px}
+a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible,[tabindex="-1"]:focus-visible{
+outline:3px solid var(--focus);outline-offset:3px}
+fieldset{border:0;margin:.63rem 0 .81rem;padding:0;min-inline-size:0}
+legend{font-weight:740}
+.probe-choice{display:flex;gap:.45rem;align-items:center;min-height:44px;margin:.1rem 0}
+input[type="radio"]{width:18px;height:18px;accent-color:var(--teal)}
+.explanation{background:#ecf3f0;border-left:3px solid var(--teal);padding:8px 12px}
+#guess-readout:empty,#probe-feedback:empty{display:none}
+details{margin:.76rem 0;border:1px solid var(--line);background:var(--panel);border-radius:5px;padding:8px 12px}
+summary{cursor:pointer;font-weight:740;min-height:37px;padding:5px 0}
+table{border-collapse:collapse;width:100%;min-width:0}th,td{text-align:left;padding:.32rem .44rem;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+.formgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px 13px}
+label.answer{display:block;font-weight:700}
+input[type="text"],select{font:inherit;width:100%;min-height:44px;padding:7px 9px;border:1px solid #9cb4a9;
+background:white;color:var(--ink);border-radius:4px}
+select{white-space:normal}
+.practice{max-width:680px}
+footer{border-top:1px solid var(--line);padding-top:.72rem;margin-top:1.5rem;color:var(--dim);font-size:.87rem}
+@media(max-width:620px){main{padding:15px 15px 30px}.formgrid{grid-template-columns:1fr}
+input[type="range"]{width:100%}.plotbox{padding:.17rem .22rem .05rem}}
+</style></head>
+<body><main class=""><header><p class="eyebrow">SAMPLING LAB · 一节离线信号课</p>
+<h1>只看这些点，能认出是哪条波吗？</h1>
+<p class="lead">7 Hz 是信号一秒振动 7 次；10 Hz 是采样器一秒记 10 次，相邻两次相隔 0.10 秒。黑点才是实际记录，先别在点之间猜线。</p></header>
+<div id="enhanced" hidden>
+<figure><figcaption id="cadence">10 Hz：每 0.10 秒取一点。</figcaption>
+<div class="button-row" id="compare-controls" hidden aria-label="只改变采样率">
+<button type="button" id="rate10" aria-pressed="true">每秒取 10 点</button>
+<button type="button" id="rate20" aria-pressed="false">每秒取 20 点</button></div>
+<div class="plotbox" id="plot-wrap"><svg id="plot" class="plot" aria-hidden="true"></svg></div>
+<div class="legend" id="legend" hidden><span><i class="key" aria-hidden="true"></i>7 Hz，实线／圆点</span>
+<span><i class="key dash" aria-hidden="true"></i>3 Hz，虚线／方点</span><span>同值只画一颗黑点</span></div>
+</figure>
+<div class="live"><label class="slider-label" for="point">沿时间格读一点（可用方向键）</label>
+<div class="slider-row"><input id="point" type="range" min="0" max="5" step="1" value="0" aria-describedby="sample-value">
+<span id="sample-position">第 0 号 · 0.00 s</span></div>
+<p id="sample-value" role="status" aria-live="polite"></p></div>
+<section class="divider" id="predict"><span class="section-label">01 / 先猜一次</span>
+<h2>只凭这些点，能确定原波一定是 7 Hz 吗？</h2>
+<div class="button-row"><button data-guess="unique" aria-pressed="false" type="button">能确定</button>
+<button data-guess="not-unique" aria-pressed="false" type="button">不能确定</button></div>
+<p id="guess-readout" class="small" role="status"></p>
+<button id="reveal" class="primary" type="button" disabled>叠上两条候选曲线</button></section>
+<section class="divider" id="compare" hidden><span class="section-label">02 / 只换采样率</span>
+<h2 id="compare-title" tabindex="-1">两条线不同，记录的点却可以相同</h2>
+<p id="interpretation" class="explanation" role="status"></p>
+<p class="small">切换上方图旁的采样率，图会移到第 1 个采样点。图上的实线与虚线不是采样器的连线。</p>
+<details><summary>为什么 7 Hz 和 3 Hz 会踩中同一点？</summary>
+<p>在第 n 个采样时刻 t=n/10，7 Hz 余弦的相位可写成整数圈再减去 3 Hz 的相位。余弦每转一圈重复，正负角的余弦相同，因此两个值一样。这里限定<strong>同相的单位余弦</strong>；不要照搬到任意相位的正弦。改成 20 Hz 能把这两条候选分开，不代表任意原波都能唯一恢复。</p>
+<table aria-label="每0.1秒两条候选余弦的采样值">
+<thead><tr><th>点号</th><th>秒</th><th>7 Hz</th><th>3 Hz</th></tr></thead><tbody><tr><th scope="row">0</th><td>0.0</td><td>1.000</td><td>1.000</td></tr><tr><th scope="row">1</th><td>0.1</td><td>-0.309</td><td>-0.309</td></tr><tr><th scope="row">2</th><td>0.2</td><td>-0.809</td><td>-0.809</td></tr><tr><th scope="row">3</th><td>0.3</td><td>0.809</td><td>0.809</td></tr><tr><th scope="row">4</th><td>0.4</td><td>0.309</td><td>0.309</td></tr><tr><th scope="row">5</th><td>0.5</td><td>-1.000</td><td>-1.000</td></tr></tbody></table></details></section>
+<section class="divider" id="probe" hidden><span class="section-label">03 / 同一个错答，可能有两种原因</span>
+<h2>两个同学都把 17 Hz 用 10 Hz 采样答成了 7 Hz</h2>
+<p>不改发送端，只把采样率换成 8 Hz。此时你会如何填写「原信号频率、表观频率」？</p>
+<form id="probe-form">
+<fieldset><legend>选一组，不确定也可以</legend>
+<label class="probe-choice"><input type="radio" name="pair" value="subtract">原信号 17 Hz，表观 9 Hz</label>
+<label class="probe-choice"><input type="radio" name="pair" value="rewrite">原信号 1 Hz，表观 1 Hz</label>
+<label class="probe-choice"><input type="radio" name="pair" value="correct">原信号 17 Hz，表观 1 Hz</label>
+<label class="probe-choice"><input type="radio" name="pair" value="unsure">暂时不确定</label></fieldset>
+<button type="submit">核对这一次变化</button></form>
+<p id="probe-feedback" class="explanation" role="status" aria-live="polite"></p>
+<p class="small">一次选择只提示一种可能的解释，不是对学习者下诊断。</p></section>
+</div>
+<noscript><section class="divider"><h2>不用脚本，照着时间格读</h2>
+<p>每 0.10 秒取一个点。只看表里的记录，不能判定连续波形唯一。两列一样，指的是这些时刻，不是两条波处处一样。</p>
+<table aria-label="每0.1秒两条候选余弦的采样值">
+<thead><tr><th>点号</th><th>秒</th><th>7 Hz</th><th>3 Hz</th></tr></thead><tbody><tr><th scope="row">0</th><td>0.0</td><td>1.000</td><td>1.000</td></tr><tr><th scope="row">1</th><td>0.1</td><td>-0.309</td><td>-0.309</td></tr><tr><th scope="row">2</th><td>0.2</td><td>-0.809</td><td>-0.809</td></tr><tr><th scope="row">3</th><td>0.3</td><td>0.809</td><td>0.809</td></tr><tr><th scope="row">4</th><td>0.4</td><td>0.309</td><td>0.309</td></tr><tr><th scope="row">5</th><td>0.5</td><td>-1.000</td><td>-1.000</td></tr></tbody></table><p>每 0.05 秒取一点时，0.05 s 的 7 Hz 读数约为 −0.588，3 Hz 读数约为 +0.588。两条候选就能分开。</p></section></noscript>
+<section class="divider" id="assessment-links">
+<span class="section-label">练习 / 换一题，不带提示</span><h2>把同一个概念用到没见过的数字</h2>
+<p><a href="transfer.html">去做独立迁移题</a>。答之前不显示检查结果。</p>
+<p class="small"><a href="rehearse-delay.html">另做一次复习演练</a>。可自己隔一天再打开；本页不计时、不提醒，也不把它当成有记录的延时成绩。</p></section>
+<footer>仅处理等间隔、无噪声、同相余弦。按钮和作答留在当前页面，不上传，也没有真人掌握率或留存证据。</footer></main><script>const model = {"probeFeedback":{"correct":"\u4e24\u9879\u5206\u522b\u4e3a 17 Hz \u4e0e 1 Hz\u3002\u53ea\u6362\u91c7\u6837\u65f6\u523b\uff0c\u6e90\u6ca1\u53d8\uff1b17\u22122\u00d78=1\uff0c\u5728 0 \u81f3 4 Hz \u5185\u3002","rewrite":"\u8fd9\u4e2a\u56de\u7b54\u53ef\u80fd\u6df7\u6dc6\u4e86\u6e90\u4e0e\u8bb0\u5f55\u3002\u91c7\u6837\u5668\u4e0d\u6539\u53d1\u9001\u7aef\u7684 17 Hz\uff1b\u5728\u65b0\u65f6\u95f4\u683c\u4e0a\uff0c\u70b9\u4e0e 1 Hz \u4f59\u5f26\u76f8\u540c\uff0c\u4e0d\u80fd\u8bf4\u539f\u6ce2\u53d8\u6210\u4e86 1 Hz\u3002","subtract":"\u8fd9\u4e2a\u56de\u7b54\u4e0e\u300c\u53ea\u51cf\u4e00\u6b21\u300d\u76f8\u7b26\u300217\u22128=9\uff0c9 Hz \u8fd8\u8d85\u51fa 8 Hz \u91c7\u6837\u7684\u534a\u91c7\u6837\u5e26\u5bbd 4 Hz\u3002\u7ee7\u7eed\u6298\u56de\uff0c17\u22122\u00d78=1\uff1b\u539f\u4fe1\u53f7\u4ecd\u4e3a 17 Hz\u3002","unsure":"\u73b0\u5728\u4e0d\u80fd\u5224\u65ad\u662f\u54ea\u79cd\u60f3\u6cd5\u3002\u5148\u5206\u522b\u5199\u539f\u9891\u7387\u548c\u8868\u89c2\u9891\u7387\uff0c\u518d\u601d\u8003 1 Hz \u4e3a\u4ec0\u4e48\u4e0d\u7b49\u4e8e\u771f\u7684\u6362\u4e86\u6e90\u3002"},"traces":{"10":{"3":{"apparent_hz":"3","assumptions":"one uniform zero-phase real cosine","nyquist_hz":"5","points":[{"alias_value":1.0,"n":0,"time_s":"0","value":1.0},{"alias_value":-0.309016994375,"n":1,"time_s":"1/10","value":-0.309016994375},{"alias_value":-0.809016994375,"n":2,"time_s":"1/5","value":-0.809016994375},{"alias_value":0.809016994375,"n":3,"time_s":"3/10","value":0.809016994375},{"alias_value":0.309016994375,"n":4,"time_s":"2/5","value":0.309016994375},{"alias_value":-1.0,"n":5,"time_s":"1/2","value":-1.0}],"sample_rate_hz":"10","schema":"athena.truth.v1","signed_residual_hz":"3","source_hz":"3","unique_source_inferred":false},"7":{"apparent_hz":"3","assumptions":"one uniform zero-phase real cosine","nyquist_hz":"5","points":[{"alias_value":1.0,"n":0,"time_s":"0","value":1.0},{"alias_value":-0.309016994375,"n":1,"time_s":"1/10","value":-0.309016994375},{"alias_value":-0.809016994375,"n":2,"time_s":"1/5","value":-0.809016994375},{"alias_value":0.809016994375,"n":3,"time_s":"3/10","value":0.809016994375},{"alias_value":0.309016994375,"n":4,"time_s":"2/5","value":0.309016994375},{"alias_value":-1.0,"n":5,"time_s":"1/2","value":-1.0}],"sample_rate_hz":"10","schema":"athena.truth.v1","signed_residual_hz":"-3","source_hz":"7","unique_source_inferred":false}},"20":{"3":{"apparent_hz":"3","assumptions":"one uniform zero-phase real cosine","nyquist_hz":"10","points":[{"alias_value":1.0,"n":0,"time_s":"0","value":1.0},{"alias_value":0.587785252292,"n":1,"time_s":"1/20","value":0.587785252292},{"alias_value":-0.309016994375,"n":2,"time_s":"1/10","value":-0.309016994375},{"alias_value":-0.951056516295,"n":3,"time_s":"3/20","value":-0.951056516295},{"alias_value":-0.809016994375,"n":4,"time_s":"1/5","value":-0.809016994375},{"alias_value":0.0,"n":5,"time_s":"1/4","value":0.0},{"alias_value":0.809016994375,"n":6,"time_s":"3/10","value":0.809016994375},{"alias_value":0.951056516295,"n":7,"time_s":"7/20","value":0.951056516295},{"alias_value":0.309016994375,"n":8,"time_s":"2/5","value":0.309016994375},{"alias_value":-0.587785252292,"n":9,"time_s":"9/20","value":-0.587785252292},{"alias_value":-1.0,"n":10,"time_s":"1/2","value":-1.0}],"sample_rate_hz":"20","schema":"athena.truth.v1","signed_residual_hz":"3","source_hz":"3","unique_source_inferred":false},"7":{"apparent_hz":"7","assumptions":"one uniform zero-phase real cosine","nyquist_hz":"10","points":[{"alias_value":1.0,"n":0,"time_s":"0","value":1.0},{"alias_value":-0.587785252292,"n":1,"time_s":"1/20","value":-0.587785252292},{"alias_value":-0.309016994375,"n":2,"time_s":"1/10","value":-0.309016994375},{"alias_value":0.951056516295,"n":3,"time_s":"3/20","value":0.951056516295},{"alias_value":-0.809016994375,"n":4,"time_s":"1/5","value":-0.809016994375},{"alias_value":0.0,"n":5,"time_s":"1/4","value":0.0},{"alias_value":0.809016994375,"n":6,"time_s":"3/10","value":0.809016994375},{"alias_value":-0.951056516295,"n":7,"time_s":"7/20","value":-0.951056516295},{"alias_value":0.309016994375,"n":8,"time_s":"2/5","value":0.309016994375},{"alias_value":0.587785252292,"n":9,"time_s":"9/20","value":0.587785252292},{"alias_value":-1.0,"n":10,"time_s":"1/2","value":-1.0}],"sample_rate_hz":"20","schema":"athena.truth.v1","signed_residual_hz":"7","source_hz":"7","unique_source_inferred":false}}}};
+"use strict";
+// Data are generated by the audited, offline Python truth implementation.
+const node = (id) => document.getElementById(id);
+const namespace = "http://www.w3.org/2000/svg";
+const text = (id, value) => { node(id).textContent = value; };
+const fmt = (n) => (Object.is(n, -0) || n === 0 ? "0.000" : n.toFixed(3));
+function fraction(s) {
+  const parts = String(s).split("/");
+  return Number(parts[0]) / (parts.length === 2 ? Number(parts[1]) : 1);
+}
+function svgElement(parent, tag, attrs, label) {
+  const item = document.createElementNS(namespace, tag);
+  for (const [name, value] of Object.entries(attrs)) item.setAttribute(name, value);
+  if (label !== undefined) item.textContent = label;
+  parent.appendChild(item);
+  return item;
+}
+
+let rate = 10;
+let selected = 0;
+let revealed = false;
+let prediction = null;
+
+function chart() {
+  const svg = node("plot");
+  const width = Math.max(240, Math.floor(svg.getBoundingClientRect().width));
+  const height = width >= 580 ? 295 : 232;
+  const left = 46;
+  const right = width - 19;
+  const top = 35;
+  const bottom = height - 44;
+  const x = (t) => left + (right - left) * t / .5;
+  const y = (a) => top + (bottom - top) * (1 - a) / 2;
+  const pairs = model.traces[String(rate)];
+  const primary = pairs["7"].points;
+  const secondary = pairs["3"].points;
+  svg.replaceChildren();
+  svg.setAttribute("viewBox", "0 0 " + width + " " + height);
+  const defs = svgElement(svg, "defs", {});
+  const clip = svgElement(defs, "clipPath", {id:"plot-frame"});
+  svgElement(clip, "rect", {x:left-5,y:top-5,width:right-left+10,height:bottom-top+10});
+  const frame = svgElement(svg, "g", {"class":"plot-frame"});
+  svgElement(frame, "rect", {x:left,y:top,width:right-left,height:bottom-top});
+  for (const a of [-1,0,1]) {
+    const yy = y(a);
+    svgElement(frame,"line",{x1:left,y1:yy,x2:right,y2:yy,"class":a===0?"centerline":"gridline"});
+    svgElement(svg,"text",{x:left-8,y:yy+4,"text-anchor":"end"},String(a));
+  }
+  svgElement(svg,"text",{x:left,y:19,"text-anchor":"start","class":"axis-caption"},"幅度");
+  for (let i=0; i<primary.length; i++) {
+    const t = fraction(primary[i].time_s);
+    const xx = x(t);
+    svgElement(frame,"line",{x1:xx,y1:top,x2:xx,y2:bottom,"class":"gridline"});
+    const labelEvery = width < 520 ? (rate === 10 ? 2 : 4) : (rate===10 ? 1 : 2);
+    if (i === 0 || i === primary.length-1 || (i % labelEvery === 0 && primary.length - 1 - i >= labelEvery)) {
+      svgElement(svg,"text",{x:xx,y:bottom+19,"text-anchor":i===primary.length-1?"end":"middle"},t===0?"0":t.toFixed(1));
+    }
+  }
+  svgElement(svg,"text",{x:right,y:height-4,"text-anchor":"end","class":"axis-caption"},"时间（秒）");
+  const marks = svgElement(svg,"g",{"clip-path":"url(#plot-frame)"});
+  const selectedT = fraction(primary[selected].time_s);
+  svgElement(marks,"line",{x1:x(selectedT),y1:top,x2:x(selectedT),y2:bottom,"class":"current-sample"});
+  if (revealed) {
+    for (const f of [7,3]) {
+      const path = [];
+      const steps = Math.max(320, width);
+      for (let i=0; i<=steps; i++) {
+        const t = .5*i/steps;
+        path.push((i===0?"M":"L")+x(t).toFixed(2)+" "+y(Math.cos(2*Math.PI*f*t)).toFixed(2));
+      }
+      svgElement(marks,"path",{d:path.join(" "),"class":f===7?"source-curve":"candidate-curve"});
+    }
+  }
+  for (let i=0; i<primary.length; i++) {
+    const t = fraction(primary[i].time_s);
+    const a = primary[i].value;
+    const b = secondary[i].value;
+    const coincident = !revealed || Math.abs(a-b) < 1e-10;
+    svgElement(marks,"circle",{cx:x(t),cy:y(a),r:i===selected?5.3:3.7,
+      "class":coincident?"sample common":"sample source-point"});
+    if (!coincident) {
+      const d = i===selected?8:6;
+      svgElement(marks,"rect",{x:x(t)-d/2,y:y(b)-d/2,width:d,height:d,"class":"sample candidate-point"});
+    }
+  }
+  const a=primary[selected].value;
+  const b=secondary[selected].value;
+  const t=selectedT.toFixed(2);
+  const slider=node("point");
+  slider.setAttribute("aria-valuetext","第"+selected+"号采样点，"+t+"秒");
+  text("sample-position","第 "+selected+" 号 · "+t+" s");
+  if (!revealed) {
+    text("sample-value","这一个点的读数："+fmt(a));
+  } else {
+    text("sample-value","7 Hz 读数 "+fmt(a)+"；3 Hz 读数 "+fmt(b)+"。"+(Math.abs(a-b)<1e-10?"本点重合。":"本点分开。"));
+  }
+}
+
+function updateRate(next) {
+  rate=next;
+  selected=1;
+  const slider=node("point");
+  slider.max=model.traces[String(rate)]["7"].points.length-1;
+  slider.value=selected;
+  node("rate10").setAttribute("aria-pressed",String(rate===10));
+  node("rate20").setAttribute("aria-pressed",String(rate===20));
+  text("cadence",rate===10?"10 Hz：每 0.10 秒取一点。":"20 Hz：每 0.05 秒取一点。");
+  text("interpretation",rate===10
+    ?"黑点都重合。两条连续余弦在这些时刻有同样的值，但点与点之间并不一样。"
+    :"时间格缩短后，两条候选曲线不再都踩在同一点。源仍是 7 Hz；改变的是取样时刻。");
+  chart();
+}
+
+node("point").addEventListener("input", function() {
+  selected=Number(this.value);
+  chart();
+});
+for (const button of document.querySelectorAll("[data-guess]")) {
+  button.addEventListener("click", () => {
+    prediction=button.dataset.guess;
+    for (const item of document.querySelectorAll("[data-guess]")) {
+      item.setAttribute("aria-pressed", String(item===button));
+    }
+    text("guess-readout","已选。对照两条候选曲线，再检验刚才的想法。");
+    node("reveal").disabled=false;
+  });
+}
+node("reveal").addEventListener("click", () => {
+  if (prediction === null || revealed) return;
+  revealed=true;
+  node("compare").hidden=false;
+  node("compare-controls").hidden=false;
+  node("legend").hidden=false;
+  node("probe").hidden=false;
+  node("reveal").hidden=true;
+  text("guess-readout",prediction==="unique"
+    ?"仅看这些点，不能确认唯一的原始连续波形。"
+    :"不能从这些点确认唯一的原始连续波形；下面可以亲自看为什么。");
+  updateRate(10);
+  node("rate10").focus();
+});
+node("rate10").addEventListener("click",() => updateRate(10));
+node("rate20").addEventListener("click",() => updateRate(20));
+const probe = node("probe-form");
+probe.addEventListener("submit",(event) => {
+  event.preventDefault();
+  const picked = new FormData(probe).get("pair");
+  if (!picked) {
+    text("probe-feedback","先选一组，或选「暂时不确定」。");
+    return;
+  }
+  const response = model.probeFeedback[picked];
+  text("probe-feedback",response);
+});
+node("enhanced").hidden=false;
+node("assessment-links").hidden=false;
+chart();
+if (typeof ResizeObserver === "function") new ResizeObserver(() => chart()).observe(node("plot-wrap"));
+else window.addEventListener("resize", chart);
+</script></body></html>
